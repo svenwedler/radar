@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Akquise Radar — Bad Kissingen</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #12121a;
+  --surface2: #1a1a26;
+  --border: rgba(255,255,255,0.07);
+  --border-hover: rgba(255,255,255,0.15);
+  --accent: #00e5a0;
+  --text: #f0f0f5;
+  --muted: #6b6b80;
+  --warn: #ffa502;
+  --radius: 14px;
+  --radius-sm: 8px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Syne', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0,229,160,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,229,160,0.025) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+.container { position: relative; z-index: 1; max-width: 860px; margin: 0 auto; padding: 3rem 1.5rem 4rem; }
+.header { margin-bottom: 3rem; animation: fadeUp 0.6s ease both; }
+.eyebrow {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px; color: var(--accent);
+  letter-spacing: 0.15em; text-transform: uppercase;
+  margin-bottom: 0.75rem; display: flex; align-items: center; gap: 8px;
+}
+.eyebrow::before { content: ''; display: inline-block; width: 20px; height: 1px; background: var(--accent); }
+h1 { font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 800; line-height: 1.05; letter-spacing: -0.03em; }
+h1 span { color: var(--accent); }
+.subtitle { font-size: 15px; color: var(--muted); margin-top: 0.75rem; font-weight: 400; line-height: 1.6; }
+
+/* Proxy URL banner */
+.proxy-bar {
+  background: var(--surface2);
+  border: 1px solid rgba(0,229,160,0.2);
+  border-radius: var(--radius-sm);
+  padding: 10px 16px;
+  margin-bottom: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.proxy-bar label {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+.proxy-bar input {
+  flex: 1;
+  min-width: 200px;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+}
+.proxy-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+  flex-shrink: 0;
+  transition: background 0.3s;
+}
+.proxy-dot.ok   { background: var(--accent); }
+.proxy-dot.fail { background: #ff4757; }
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.75rem;
+  margin-bottom: 1.5rem;
+  animation: fadeUp 0.6s 0.1s ease both;
+  transition: border-color 0.2s;
+}
+.panel:hover { border-color: var(--border-hover); }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+@media (max-width: 540px) { .grid-2 { grid-template-columns: 1fr; } }
+
+.field label {
+  display: block; font-family: 'DM Mono', monospace;
+  font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 6px;
+}
+.field select, .field input {
+  width: 100%; background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); color: var(--text);
+  font-family: 'Syne', sans-serif; font-size: 14px; padding: 10px 14px;
+  outline: none; transition: border-color 0.2s, background 0.2s;
+  appearance: none; -webkit-appearance: none;
+}
+.field select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24'%3E%3Cpath fill='%236b6b80' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px;
+}
+.field select option { background: #1a1a26; }
+.field select:focus, .field input:focus { border-color: var(--accent); background: #1a1a26; }
+
+.actions { display: flex; align-items: center; gap: 12px; margin-top: 1.25rem; flex-wrap: wrap; }
+.btn-primary {
+  background: var(--accent); color: #000; border: none;
+  border-radius: var(--radius-sm); padding: 11px 28px;
+  font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700;
+  cursor: pointer; letter-spacing: 0.02em;
+  transition: transform 0.15s, opacity 0.15s, box-shadow 0.2s;
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(0,229,160,0.25); }
+.btn-primary:active { transform: scale(0.98); }
+.btn-primary:disabled { opacity: 0.35; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn-ghost {
+  background: transparent; color: var(--muted);
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  padding: 10px 18px; font-family: 'Syne', sans-serif; font-size: 13px;
+  cursor: pointer; transition: border-color 0.2s, color 0.2s;
+}
+.btn-ghost:hover { border-color: var(--border-hover); color: var(--text); }
+
+.progress-wrap {
+  display: none; align-items: center; gap: 10px;
+  font-family: 'DM Mono', monospace; font-size: 12px; color: var(--muted);
+}
+.dot-loader { display: flex; gap: 4px; }
+.dot-loader span {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: var(--accent); animation: dotPulse 1.2s ease-in-out infinite;
+}
+.dot-loader span:nth-child(2) { animation-delay: 0.2s; }
+.dot-loader span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes dotPulse {
+  0%, 80%, 100% { opacity: 0.2; transform: scale(0.8); }
+  40% { opacity: 1; transform: scale(1); }
+}
+.hint {
+  font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted);
+  margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); line-height: 1.6;
+}
+.hint strong { color: var(--accent); font-weight: 500; }
+.error-box {
+  display: none;
+  background: rgba(255,71,87,0.08); border: 1px solid rgba(255,71,87,0.25);
+  border-radius: var(--radius-sm); padding: 1rem 1.25rem; margin-top: 1rem;
+  font-family: 'DM Mono', monospace; font-size: 12px; color: #ff6b7a; line-height: 1.8;
+}
+.stats-row { display: none; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 1.5rem; }
+.stat-box {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 1.25rem 1.5rem;
+  position: relative; overflow: hidden; animation: fadeUp 0.4s ease both;
+}
+.stat-box::after {
+  content: ''; position: absolute; bottom: 0; left: 0; right: 0;
+  height: 2px; background: var(--accent); opacity: 0.3;
+}
+.stat-box.highlight::after { opacity: 1; }
+.stat-num { font-size: 2rem; font-weight: 800; letter-spacing: -0.03em; color: var(--text); line-height: 1; }
+.stat-box.highlight .stat-num { color: var(--accent); }
+.stat-lbl { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-top: 4px; }
+
+.section-label {
+  font-family: 'DM Mono', monospace; font-size: 10px;
+  letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted);
+  margin-bottom: 0.75rem; display: flex; align-items: center; gap: 8px;
+}
+.section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.results { display: flex; flex-direction: column; gap: 8px; }
+.result-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 1.1rem 1.25rem;
+  display: flex; gap: 14px; align-items: flex-start;
+  transition: border-color 0.2s, background 0.2s, transform 0.15s;
+  animation: fadeUp 0.3s ease both;
+}
+.result-card:hover { border-color: var(--border-hover); background: var(--surface2); transform: translateX(3px); }
+.result-icon {
+  width: 40px; height: 40px; border-radius: 10px;
+  background: var(--surface2); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;
+}
+.result-body { flex: 1; min-width: 0; }
+.result-name { font-size: 15px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.01em; }
+.result-type { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); margin-top: 2px; text-transform: capitalize; }
+.result-addr { font-size: 12px; color: var(--muted); margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.tag { font-family: 'DM Mono', monospace; font-size: 10px; padding: 3px 8px; border-radius: 4px; letter-spacing: 0.05em; font-weight: 500; }
+.tag-noweb  { background: rgba(255,71,87,0.12); color: #ff6b7a; border: 1px solid rgba(255,71,87,0.2); }
+.tag-rating { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+.tag-open   { background: rgba(0,229,160,0.1); color: var(--accent); border: 1px solid rgba(0,229,160,0.2); }
+.tag-closed { background: rgba(255,165,2,0.1); color: var(--warn); border: 1px solid rgba(255,165,2,0.2); }
+.tag-phone  { background: rgba(0,112,243,0.1); color: #4d9fff; border: 1px solid rgba(0,112,243,0.2); }
+.result-link { margin-top: 8px; }
+.link-maps { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--accent); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; opacity: 0.8; transition: opacity 0.15s; }
+.link-maps:hover { opacity: 1; }
+.status-msg { text-align: center; font-family: 'DM Mono', monospace; font-size: 13px; color: var(--muted); padding: 2rem 0; }
+.export-section { display: none; gap: 10px; margin-top: 1.5rem; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header class="header">
+    <div class="eyebrow">Kaltakquise Tool</div>
+    <h1>Akquise<span>Radar</span></h1>
+    <p class="subtitle">Findet Unternehmen in Bad Kissingen &amp; Umgebung ohne Webpräsenz — direkt aus Google Maps.</p>
+  </header>
+
+  <!-- Proxy URL config -->
+  <div class="proxy-bar">
+    <div class="proxy-dot" id="proxyDot"></div>
+    <label>Proxy-URL</label>
+    <input type="text" id="proxyUrl" placeholder="https://dein-proxy.railway.app" spellcheck="false"/>
+    <button class="btn-ghost" style="padding:6px 14px;font-size:12px;" onclick="testProxy()">Testen</button>
+  </div>
+
+  <div class="panel">
+    <div class="grid-2">
+      <div class="field">
+        <label>Branche</label>
+        <select id="btype">
+          <option value="">— Alle Branchen —</option>
+          <option value="restaurant">Restaurant / Café</option>
+          <option value="store">Einzelhandel</option>
+          <option value="beauty_salon">Friseur / Beauty</option>
+          <option value="electrician">Elektriker</option>
+          <option value="plumber">Klempner / Sanitär</option>
+          <option value="painter">Maler / Raumausstatter</option>
+          <option value="car_repair">Kfz-Werkstatt</option>
+          <option value="bakery">Bäckerei / Metzger</option>
+          <option value="accounting">Steuerberater</option>
+          <option value="real_estate_agency">Immobilien</option>
+          <option value="insurance_agency">Versicherung</option>
+          <option value="gym">Fitness / Yoga</option>
+          <option value="lodging">Hotel / Pension</option>
+          <option value="doctor">Arzt / Praxis</option>
+          <option value="lawyer">Anwalt / Notar</option>
+          <option value="florist">Blumenladen</option>
+          <option value="moving_company">Umzugsunternehmen</option>
+          <option value="taxi_stand">Taxi</option>
+          <option value="travel_agency">Reisebüro</option>
+          <option value="veterinary_care">Tierarzt</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Suchbegriff (optional)</label>
+        <input type="text" id="keyword" placeholder="z.B. Handwerk, Sanitär ..."/>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label>Radius</label>
+        <select id="radius">
+          <option value="5000">5 km — Bad Kissingen</option>
+          <option value="15000">15 km — Umgebung</option>
+          <option value="30000">30 km — Region</option>
+          <option value="50000">50 km — Landkreise</option>
+          <option value="100000" selected>100 km — Franken</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Seiten laden</label>
+        <select id="maxres">
+          <option value="1">1 Seite (~20 Ergebnisse)</option>
+          <option value="2" selected>2 Seiten (~40 Ergebnisse)</option>
+          <option value="3">3 Seiten (~60 Ergebnisse)</option>
+        </select>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn-primary" id="btnSearch" onclick="startSearch()">Suche starten</button>
+      <div class="progress-wrap" id="progressWrap">
+        <div class="dot-loader"><span></span><span></span><span></span></div>
+        <span id="progressTxt">Laden…</span>
+      </div>
+    </div>
+    <div class="error-box" id="errorBox"></div>
+    <div class="hint">
+      <strong>Setup:</strong> Proxy-Server auf Railway hosten → URL oben eintragen → Testen → Suche starten.<br>
+      <strong>Tipp:</strong> Wechsle nach jeder Suche die Branche für mehr Leads. CSV-Export für Excel/CRM verfügbar.
+    </div>
+  </div>
+
+  <div class="stats-row" id="statsRow">
+    <div class="stat-box">
+      <div class="stat-num" id="statTotal">0</div>
+      <div class="stat-lbl">Gefunden gesamt</div>
+    </div>
+    <div class="stat-box highlight">
+      <div class="stat-num" id="statNoWeb">0</div>
+      <div class="stat-lbl">Ohne Webseite</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num" id="statPct">0%</div>
+      <div class="stat-lbl">Potenzial-Quote</div>
+    </div>
+  </div>
+
+  <div id="sectionLabel" style="display:none" class="section-label">Ergebnisse ohne Webseite</div>
+  <div class="results" id="resultList"></div>
+  <div class="status-msg" id="statusMsg">Proxy-URL eintragen, testen, dann Suche starten.</div>
+
+  <div class="export-section" id="exportSection">
+    <button class="btn-ghost" onclick="exportCSV()">↓ CSV exportieren</button>
+    <button class="btn-ghost" id="btnMore" onclick="loadMore()" style="display:none;">Mehr laden →</button>
+  </div>
+
+</div>
+<script>
+const CENTER = { lat: 50.2007, lng: 10.0769 };
+
+let allResults    = [];
+let noWebResults  = [];
+let nextPageToken = null;
+let lastParams    = {};
+let pagesLoaded   = 0;
+let maxPages      = 2;
+
+const ICONS = {
+  restaurant:'🍽', cafe:'☕', store:'🛍', beauty_salon:'💇', hair_care:'💇',
+  electrician:'⚡', plumber:'🔧', painter:'🖌', car_repair:'🚗', bakery:'🥐',
+  accounting:'📊', real_estate_agency:'🏠', insurance_agency:'🛡', gym:'💪',
+  lodging:'🏨', hotel:'🏨', doctor:'🩺', lawyer:'⚖', florist:'🌸',
+  moving_company:'🚚', taxi_stand:'🚕', travel_agency:'✈', veterinary_care:'🐾'
+};
+
+function getProxy() {
+  return (document.getElementById('proxyUrl').value || '').replace(/\/$/, '');
+}
+
+function getIcon(types) {
+  if (!types) return '🏢';
+  for (const t of types) if (ICONS[t]) return ICONS[t];
+  return '🏢';
+}
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+async function testProxy() {
+  const base = getProxy();
+  const dot  = document.getElementById('proxyDot');
+  dot.className = 'proxy-dot';
+  if (!base) { showError('Bitte Proxy-URL eintragen.'); return; }
+  try {
+    const url = `${base}/places/nearbysearch?location=${CENTER.lat},${CENTER.lng}&radius=1000&language=de`;
+    const res  = await fetch(url);
+    const data = await res.json();
+    if (data.status === 'REQUEST_DENIED') { dot.className = 'proxy-dot fail'; showError('Proxy erreichbar, aber API Key ungültig.'); return; }
+    dot.className = 'proxy-dot ok';
+    hideError();
+    setStatus('Proxy verbunden ✓ — Suche starten!');
+  } catch(e) {
+    dot.className = 'proxy-dot fail';
+    showError('Proxy nicht erreichbar: ' + e.message);
+  }
+}
+
+async function apiFetch(endpoint, params) {
+  const base    = getProxy();
+  if (!base) throw new Error('Keine Proxy-URL eingetragen.');
+  const query   = new URLSearchParams(params).toString();
+  const url     = `${base}/places/${endpoint}?${query}`;
+  const res     = await fetch(url);
+  if (!res.ok)  throw new Error('HTTP ' + res.status);
+  return res.json();
+}
+
+async function startSearch() {
+  allResults = []; noWebResults = []; nextPageToken = null; pagesLoaded = 0;
+  maxPages = parseInt(document.getElementById('maxres').value);
+
+  document.getElementById('resultList').innerHTML = '';
+  document.getElementById('statsRow').style.display      = 'none';
+  document.getElementById('exportSection').style.display = 'none';
+  document.getElementById('sectionLabel').style.display  = 'none';
+  document.getElementById('statusMsg').textContent       = '';
+  hideError();
+  document.getElementById('btnSearch').disabled = true;
+
+  lastParams = {
+    type:    document.getElementById('btype').value,
+    keyword: document.getElementById('keyword').value.trim(),
+    radius:  document.getElementById('radius').value
+  };
+
+  await fetchPage(null);
+  document.getElementById('btnSearch').disabled = false;
+}
+
+async function fetchPage(token) {
+  showProgress(true, `Seite ${pagesLoaded + 1} wird geladen…`);
+
+  const params = {
+    location: `${CENTER.lat},${CENTER.lng}`,
+    radius:   lastParams.radius,
+    language: 'de'
+  };
+  if (lastParams.type)    params.type    = lastParams.type;
+  if (lastParams.keyword) params.keyword = lastParams.keyword;
+  if (token)              params.pagetoken = token;
+
+  try {
+    const data = await apiFetch('nearbysearch', params);
+
+    if (data.status === 'REQUEST_DENIED') {
+      showProgress(false);
+      showError('API Key ungültig oder Places API nicht aktiviert in der Google Cloud Console.');
+      return;
+    }
+    if (data.status === 'ZERO_RESULTS' && pagesLoaded === 0) {
+      showProgress(false);
+      setStatus('Keine Ergebnisse — andere Branche oder kleineren Radius versuchen.');
+      return;
+    }
+
+    nextPageToken = data.next_page_token || null;
+    pagesLoaded++;
+
+    const places = data.results || [];
+    for (let i = 0; i < places.length; i++) {
+      showProgress(true, `Details: ${i + 1} / ${places.length} (Seite ${pagesLoaded})`);
+      await fetchDetails(places[i].place_id);
+    }
+
+    showProgress(false);
+    updateStats();
+    renderResults();
+    document.getElementById('exportSection').style.display = 'flex';
+
+    if (nextPageToken && pagesLoaded < maxPages) {
+      await sleep(2200);
+      await fetchPage(nextPageToken);
+    } else {
+      document.getElementById('btnMore').style.display = nextPageToken ? 'inline-block' : 'none';
+    }
+  } catch(e) {
+    showProgress(false);
+    showError('Fehler: ' + e.message + '<br>Proxy-URL prüfen und "Testen" klicken.');
+    document.getElementById('btnSearch').disabled = false;
+  }
+}
+
+async function fetchDetails(placeId) {
+  const fields = 'place_id,name,website,formatted_address,types,rating,user_ratings_total,opening_hours,formatted_phone_number,url';
+  try {
+    const data = await apiFetch('details', { place_id: placeId, fields, language: 'de' });
+    const p = data.result;
+    if (!p) return;
+    allResults.push(p);
+    if (!p.website) noWebResults.push(p);
+  } catch(e) {}
+}
+
+function updateStats() {
+  document.getElementById('statsRow').style.display = 'grid';
+  document.getElementById('statTotal').textContent  = allResults.length;
+  document.getElementById('statNoWeb').textContent  = noWebResults.length;
+  const pct = allResults.length > 0 ? Math.round(noWebResults.length / allResults.length * 100) : 0;
+  document.getElementById('statPct').textContent    = pct + '%';
+}
+
+function renderResults() {
+  const list = document.getElementById('resultList');
+  if (noWebResults.length === 0) {
+    setStatus('Alle gefundenen Unternehmen haben eine Webseite — andere Branche wählen.');
+    return;
+  }
+  setStatus('');
+  document.getElementById('sectionLabel').style.display = 'flex';
+  list.innerHTML = '';
+  noWebResults.forEach((p, i) => {
+    const isOpen   = p.opening_hours?.open_now;
+    const openTag  = p.opening_hours ? `<span class="tag ${isOpen?'tag-open':'tag-closed'}">${isOpen?'● Geöffnet':'○ Geschlossen'}</span>` : '';
+    const ratTag   = p.rating ? `<span class="tag tag-rating">★ ${p.rating} (${p.user_ratings_total||0})</span>` : '';
+    const telTag   = p.formatted_phone_number ? `<span class="tag tag-phone">${esc(p.formatted_phone_number)}</span>` : '';
+    const typeStr  = (p.types||[]).filter(t=>!['point_of_interest','establishment','premise','food'].includes(t)).slice(0,2).join(' · ').replace(/_/g,' ');
+    const mapsHref = p.url ? `<a class="link-maps" href="${esc(p.url)}" target="_blank" rel="noopener">Maps öffnen ↗</a>` : '';
+    const card = document.createElement('div');
+    card.className = 'result-card';
+    card.style.animationDelay = `${i * 0.04}s`;
+    card.innerHTML = `
+      <div class="result-icon">${getIcon(p.types)}</div>
+      <div class="result-body">
+        <div class="result-name">${esc(p.name)}</div>
+        <div class="result-type">${esc(typeStr||'Unternehmen')}</div>
+        <div class="result-addr">${esc(p.formatted_address||'')}</div>
+        <div class="tags"><span class="tag tag-noweb">Keine Webseite</span>${openTag}${ratTag}${telTag}</div>
+        <div class="result-link">${mapsHref}</div>
+      </div>`;
+    list.appendChild(card);
+  });
+}
+
+async function loadMore() {
+  if (!nextPageToken) return;
+  document.getElementById('btnMore').style.display = 'none';
+  await sleep(2200);
+  await fetchPage(nextPageToken);
+}
+
+function exportCSV() {
+  const rows = [['Name','Adresse','Typ','Bewertung','Anz. Bewertungen','Telefon','Google Maps']];
+  noWebResults.forEach(p => {
+    const type = (p.types||[]).filter(t=>!['point_of_interest','establishment','premise'].includes(t)).slice(0,2).join(' / ').replace(/_/g,' ');
+    rows.push([p.name||'', p.formatted_address||'', type, p.rating||'', p.user_ratings_total||'', p.formatted_phone_number||'', p.url||'']);
+  });
+  const csv  = rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+  const blob = new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+  const a    = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'akquise-bad-kissingen.csv'; a.click();
+}
+
+function showProgress(show, txt) {
+  document.getElementById('progressWrap').style.display = show ? 'flex' : 'none';
+  if (txt) document.getElementById('progressTxt').textContent = txt;
+}
+function setStatus(msg) { document.getElementById('statusMsg').textContent = msg; }
+function showError(html) { const el = document.getElementById('errorBox'); el.innerHTML = html; el.style.display = 'block'; }
+function hideError() { document.getElementById('errorBox').style.display = 'none'; }
+</script>
+</body>
+</html>
