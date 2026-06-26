@@ -214,9 +214,17 @@ h1 span { color: var(--accent); }
 .tag-open   { background: rgba(0,229,160,0.1); color: var(--accent); border: 1px solid rgba(0,229,160,0.2); }
 .tag-closed { background: rgba(255,165,2,0.1); color: var(--warn); border: 1px solid rgba(255,165,2,0.2); }
 .tag-phone  { background: rgba(0,112,243,0.1); color: #4d9fff; border: 1px solid rgba(0,112,243,0.2); }
-.result-link { margin-top: 8px; }
+.result-link { margin-top: 8px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .link-maps { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--accent); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; opacity: 0.8; transition: opacity 0.15s; }
 .link-maps:hover { opacity: 1; }
+.btn-crm {
+  font-family: 'DM Mono', monospace; font-size: 11px; color: var(--accent);
+  background: rgba(0,229,160,0.08); border: 1px solid rgba(0,229,160,0.25);
+  border-radius: var(--radius-sm); padding: 4px 10px; cursor: pointer;
+  transition: background 0.15s, opacity 0.15s;
+}
+.btn-crm:hover { background: rgba(0,229,160,0.18); }
+.btn-crm:disabled { opacity: 0.6; cursor: default; }
 .status-msg { text-align: center; font-family: 'DM Mono', monospace; font-size: 13px; color: var(--muted); padding: 2rem 0; }
 .export-section { display: none; gap: 10px; margin-top: 1.5rem; }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
@@ -232,6 +240,7 @@ h1 span { color: var(--accent); }
     <div class="eyebrow">Kaltakquise Tool</div>
     <h1>Akquise<span>Radar</span></h1>
     <p class="subtitle">Findet Unternehmen in Bad Kissingen &amp; Umgebung ohne Webpräsenz — direkt aus Google Maps.</p>
+    <a href="/crm.html" class="btn-ghost" style="display:inline-flex;margin-top:1rem;text-decoration:none;">→ WhatsApp-CRM öffnen</a>
   </header>
 
   <!-- Proxy URL config -->
@@ -515,10 +524,39 @@ function renderResults() {
         <div class="result-type">${esc(typeStr||'Unternehmen')}</div>
         <div class="result-addr">${esc(p.formatted_address||'')}</div>
         <div class="tags"><span class="tag tag-noweb">Keine Webseite</span>${openTag}${ratTag}${telTag}</div>
-        <div class="result-link">${mapsHref}</div>
+        <div class="result-link">${mapsHref}<button class="btn-crm" id="crmBtn-${i}" onclick="addToCRM(${i}, this)">+ ins CRM</button></div>
       </div>`;
     list.appendChild(card);
   });
+}
+
+async function addToCRM(i, btn) {
+  const p = noWebResults[i];
+  const typeStr = (p.types||[]).filter(t=>!['point_of_interest','establishment','premise','food'].includes(t))[0] || '';
+  btn.disabled = true;
+  btn.textContent = '…';
+  try {
+    const base = getProxy();
+    if (!base) throw new Error('Keine Proxy/Server-URL eingetragen.');
+    const res = await fetch(`${base}/api/leads`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: p.name,
+        phone: p.formatted_phone_number || null,
+        address: p.formatted_address || null,
+        type: typeStr,
+        rating: p.rating || null,
+        maps_url: p.url || null
+      })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    btn.textContent = '✓ Im CRM';
+  } catch (e) {
+    btn.disabled = false;
+    btn.textContent = '+ ins CRM';
+    showError('Konnte Lead nicht ins CRM speichern: ' + e.message);
+  }
 }
 
 async function loadMore() {
@@ -538,6 +576,11 @@ function exportCSV() {
   const blob = new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
   const a    = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'akquise-bad-kissingen.csv'; a.click();
 }
+
+(function initProxyUrl() {
+  const input = document.getElementById('proxyUrl');
+  if (!input.value && location.origin.startsWith('http')) input.value = location.origin;
+})();
 
 function showProgress(show, txt) {
   document.getElementById('progressWrap').style.display = show ? 'flex' : 'none';

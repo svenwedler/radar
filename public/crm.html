@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>WhatsApp CRM — AkquiseRadar</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #12121a;
+  --surface2: #1a1a26;
+  --border: rgba(255,255,255,0.07);
+  --border-hover: rgba(255,255,255,0.15);
+  --accent: #00e5a0;
+  --text: #f0f0f5;
+  --muted: #6b6b80;
+  --warn: #ffa502;
+  --danger: #ff4757;
+  --radius: 14px;
+  --radius-sm: 8px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Syne', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+.container { max-width: 1400px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+.topbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; }
+.eyebrow {
+  font-family: 'DM Mono', monospace; font-size: 11px; color: var(--accent);
+  letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 8px;
+}
+.eyebrow::before { content: ''; display: inline-block; width: 20px; height: 1px; background: var(--accent); }
+h1 { font-size: clamp(1.6rem, 4vw, 2.4rem); font-weight: 800; letter-spacing: -0.03em; }
+h1 span { color: var(--accent); }
+.back-link { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--muted); text-decoration: none; }
+.back-link:hover { color: var(--text); }
+
+.wa-status {
+  display: flex; align-items: center; gap: 10px; cursor: pointer;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  padding: 8px 16px; transition: border-color 0.2s;
+}
+.wa-status:hover { border-color: var(--border-hover); }
+.wa-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+.wa-dot.ok { background: var(--accent); box-shadow: 0 0 8px rgba(0,229,160,0.6); }
+.wa-dot.fail { background: var(--danger); }
+.wa-status span { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--muted); }
+
+.reminders-bar { display: none; background: rgba(255,165,2,0.08); border: 1px solid rgba(255,165,2,0.25); border-radius: var(--radius); padding: 1rem 1.25rem; margin-bottom: 1.5rem; }
+.reminders-bar-title { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--warn); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.6rem; }
+.reminder-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid rgba(255,165,2,0.12); }
+.reminder-row:first-of-type { border-top: none; }
+.reminder-row .rlabel { font-size: 13px; cursor: pointer; }
+.reminder-row .rlabel b { color: var(--text); }
+.reminder-row .rdate { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); margin-left: 8px; }
+
+.board { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+@media (max-width: 1100px) { .board { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 600px) { .board { grid-template-columns: 1fr; } }
+.col { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.9rem; min-height: 200px; transition: border-color 0.15s, background 0.15s; }
+.col.dragover { border-color: var(--accent); background: rgba(0,229,160,0.04); }
+.col-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; font-family: 'DM Mono', monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.col-count { background: var(--surface2); border-radius: 20px; padding: 2px 9px; font-size: 11px; }
+.lead-card { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.75rem 0.85rem; margin-bottom: 8px; cursor: grab; transition: border-color 0.15s, transform 0.1s; }
+.lead-card:hover { border-color: var(--border-hover); transform: translateX(2px); }
+.lead-card:active { cursor: grabbing; }
+.lead-card.dragging { opacity: 0.4; }
+.lead-name { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lead-meta { font-family: 'DM Mono', monospace; font-size: 10.5px; color: var(--muted); margin-top: 4px; }
+.lead-empty { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); text-align: center; padding: 1.5rem 0; opacity: 0.6; }
+
+.btn-primary {
+  background: var(--accent); color: #000; border: none; border-radius: var(--radius-sm);
+  padding: 9px 20px; font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700;
+  cursor: pointer; transition: transform 0.15s, opacity 0.15s;
+}
+.btn-primary:hover { transform: translateY(-1px); }
+.btn-primary:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+.btn-ghost {
+  background: transparent; color: var(--muted); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  padding: 8px 16px; font-family: 'Syne', sans-serif; font-size: 12px; cursor: pointer; transition: border-color 0.2s, color 0.2s;
+}
+.btn-ghost:hover { border-color: var(--border-hover); color: var(--text); }
+.btn-icon { background: transparent; border: none; color: var(--muted); cursor: pointer; font-size: 13px; padding: 2px 6px; }
+.btn-icon:hover { color: var(--danger); }
+
+/* Modal */
+.overlay { display: none; position: fixed; inset: 0; background: rgba(5,5,8,0.7); backdrop-filter: blur(4px); z-index: 100; align-items: center; justify-content: center; padding: 1.5rem; }
+.overlay.open { display: flex; }
+.modal { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); width: 100%; max-height: 90vh; overflow-y: auto; }
+.modal-qr { max-width: 360px; text-align: center; padding: 2rem; }
+.modal-lead { max-width: 920px; display: grid; grid-template-columns: 1fr 1fr; }
+@media (max-width: 760px) { .modal-lead { grid-template-columns: 1fr; } }
+.modal-close { position: sticky; top: 0; display: flex; justify-content: flex-end; padding: 10px 14px 0; }
+.modal-close button { background: var(--surface2); border: 1px solid var(--border); color: var(--muted); border-radius: 50%; width: 28px; height: 28px; cursor: pointer; font-size: 14px; }
+
+.lead-info { padding: 0.5rem 1.5rem 1.5rem; border-right: 1px solid var(--border); }
+@media (max-width: 760px) { .lead-info { border-right: none; border-bottom: 1px solid var(--border); padding-bottom: 1.5rem; } }
+.lead-info h2 { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 4px; }
+.lead-info .sub { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--muted); line-height: 1.7; }
+.lead-info .sub a { color: var(--accent); text-decoration: none; }
+.field-row { margin-top: 1rem; }
+.field-row label { display: block; font-family: 'DM Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 6px; }
+.field-row select, .field-row input, .field-row textarea {
+  width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  color: var(--text); font-family: 'Syne', sans-serif; font-size: 13px; padding: 8px 12px; outline: none; resize: vertical;
+}
+.section-title { font-family: 'DM Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); margin: 1.25rem 0 0.6rem; display: flex; align-items: center; gap: 8px; }
+.section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.note-item, .reminder-item { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 10px; margin-bottom: 6px; font-size: 12.5px; display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+.note-item .when, .reminder-item .when { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); margin-top: 3px; }
+.reminder-item.done { opacity: 0.45; text-decoration: line-through; }
+.inline-add { display: flex; gap: 8px; margin-top: 8px; }
+.inline-add textarea { flex: 1; min-height: 36px; }
+.inline-add input[type="date"] { flex: 0 0 140px; }
+.inline-add input[type="text"] { flex: 1; }
+
+.chat-pane { display: flex; flex-direction: column; padding: 0.5rem 1.5rem 1.5rem; min-height: 420px; }
+.chat-pane h3 { font-size: 14px; font-weight: 700; margin-bottom: 10px; }
+.chat-thread { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 8px 4px; max-height: 320px; }
+.bubble { max-width: 78%; padding: 8px 12px; border-radius: 12px; font-size: 13px; line-height: 1.4; }
+.bubble.in { align-self: flex-start; background: var(--surface2); border: 1px solid var(--border); }
+.bubble.out { align-self: flex-end; background: rgba(0,229,160,0.15); border: 1px solid rgba(0,229,160,0.3); }
+.bubble .time { display: block; font-family: 'DM Mono', monospace; font-size: 9.5px; color: var(--muted); margin-top: 4px; }
+.chat-empty { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); text-align: center; padding: 2rem 0; }
+.chat-input-row { display: flex; gap: 8px; margin-top: 10px; }
+.chat-input-row textarea { flex: 1; min-height: 44px; }
+.tpl-row { margin-top: 8px; }
+.no-phone-hint { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--warn); margin-top: 8px; }
+
+.qr-img { width: 260px; height: 260px; margin: 1rem auto; border-radius: var(--radius-sm); background: #fff; padding: 10px; }
+.qr-hint { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); line-height: 1.7; margin-top: 0.5rem; }
+.toast { position: fixed; bottom: 20px; right: 20px; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 16px; font-size: 13px; z-index: 200; display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="topbar">
+    <div>
+      <div class="eyebrow">CRM</div>
+      <h1>WhatsApp<span>CRM</span></h1>
+      <a href="/index.html" class="back-link">← zurück zum Lead-Finder</a>
+    </div>
+    <div class="wa-status" id="waStatus" onclick="openQrModal()">
+      <div class="wa-dot" id="waDot"></div>
+      <span id="waStatusText">Verbinde…</span>
+    </div>
+  </div>
+
+  <div class="reminders-bar" id="remindersBar">
+    <div class="reminders-bar-title">Heute fällig</div>
+    <div id="remindersList"></div>
+  </div>
+
+  <div class="board" id="board"></div>
+
+</div>
+
+<!-- QR Modal -->
+<div class="overlay" id="qrOverlay">
+  <div class="modal modal-qr">
+    <div class="modal-close"><button onclick="closeOverlay('qrOverlay')">✕</button></div>
+    <h3>WhatsApp verbinden</h3>
+    <p class="qr-hint">WhatsApp auf dem Handy öffnen → Einstellungen → Verknüpfte Geräte → Gerät verknüpfen → diesen Code scannen.</p>
+    <img class="qr-img" id="qrImg" style="display:none;"/>
+    <div id="qrConnected" style="display:none;color:var(--accent);font-weight:700;margin-top:1rem;">✓ Verbunden</div>
+    <div id="qrLoading" class="qr-hint">Warte auf QR-Code…</div>
+  </div>
+</div>
+
+<!-- Lead detail modal -->
+<div class="overlay" id="leadOverlay">
+  <div class="modal modal-lead">
+    <div class="modal-close" style="grid-column:1/-1;"><button onclick="closeOverlay('leadOverlay')">✕</button></div>
+    <div class="lead-info" id="leadInfo"></div>
+    <div class="chat-pane" id="chatPane"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const STATUSES = [
+  { key: 'new', label: 'Neu' },
+  { key: 'contacted', label: 'Kontaktiert' },
+  { key: 'negotiating', label: 'In Verhandlung' },
+  { key: 'won', label: 'Gewonnen' },
+  { key: 'lost', label: 'Verloren' },
+];
+
+let allLeads = [];
+let templatesCache = [];
+let currentLeadId = null;
+let waConnected = false;
+
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmtDate(s) { if (!s) return ''; const d = new Date(s.replace(' ','T')+'Z'); return d.toLocaleString('de-DE', {day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}); }
+function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(()=>t.style.display='none', 3500); }
+
+async function api(path, opts) {
+  const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
+  if (!res.ok) { const e = await res.json().catch(()=>({error: 'HTTP '+res.status})); throw new Error(e.error || 'Fehler'); }
+  if (res.status === 204) return null;
+  return res.json();
+}
+
+// ---- Board ----
+async function loadLeads() {
+  allLeads = await api('/api/leads');
+  renderBoard();
+}
+
+function renderBoard() {
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+  STATUSES.forEach(st => {
+    const items = allLeads.filter(l => l.status === st.key);
+    const col = document.createElement('div');
+    col.className = 'col';
+    col.dataset.status = st.key;
+    col.ondragover = (e) => { e.preventDefault(); col.classList.add('dragover'); };
+    col.ondragleave = () => col.classList.remove('dragover');
+    col.ondrop = (e) => onDrop(e, st.key, col);
+    col.innerHTML = `<div class="col-head"><span>${st.label}</span><span class="col-count">${items.length}</span></div>`;
+    if (items.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'lead-empty';
+      empty.textContent = '— leer —';
+      col.appendChild(empty);
+    }
+    items.forEach(l => col.appendChild(renderCard(l)));
+    board.appendChild(col);
+  });
+}
+
+function renderCard(l) {
+  const card = document.createElement('div');
+  card.className = 'lead-card';
+  card.draggable = true;
+  card.dataset.id = l.id;
+  card.ondragstart = (e) => { card.classList.add('dragging'); e.dataTransfer.setData('text/plain', l.id); };
+  card.ondragend = () => card.classList.remove('dragging');
+  card.onclick = () => openLeadModal(l.id);
+  card.innerHTML = `
+    <div class="lead-name">${esc(l.name)}</div>
+    <div class="lead-meta">${l.phone ? '+'+esc(l.phone) : 'kein Telefon'}${l.type ? ' · '+esc(l.type).replace(/_/g,' ') : ''}</div>
+  `;
+  return card;
+}
+
+async function onDrop(e, status, col) {
+  e.preventDefault();
+  col.classList.remove('dragover');
+  const id = e.dataTransfer.getData('text/plain');
+  const lead = allLeads.find(l => String(l.id) === String(id));
+  if (!lead || lead.status === status) return;
+  lead.status = status;
+  renderBoard();
+  try {
+    await api(`/api/leads/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) });
+  } catch (e) {
+    toast('Fehler beim Aktualisieren: ' + e.message);
+    loadLeads();
+  }
+}
+
+// ---- Lead detail modal ----
+async function openLeadModal(id) {
+  currentLeadId = id;
+  const lead = await api(`/api/leads/${id}`);
+  renderLeadInfo(lead);
+  renderChat(lead);
+  document.getElementById('leadOverlay').classList.add('open');
+}
+
+function renderLeadInfo(lead) {
+  const el = document.getElementById('leadInfo');
+  el.innerHTML = `
+    <h2>${esc(lead.name)}</h2>
+    <div class="sub">
+      ${lead.phone ? '+'+esc(lead.phone)+'<br>' : ''}
+      ${lead.address ? esc(lead.address)+'<br>' : ''}
+      ${lead.type ? esc(lead.type).replace(/_/g,' ')+(lead.rating?` · ★ ${lead.rating}`:'')+'<br>' : ''}
+      ${lead.maps_url ? `<a href="${esc(lead.maps_url)}" target="_blank" rel="noopener">Maps öffnen ↗</a>` : ''}
+    </div>
+    <div class="field-row">
+      <label>Status</label>
+      <select id="statusSelect">
+        ${STATUSES.map(s => `<option value="${s.key}" ${s.key===lead.status?'selected':''}>${s.label}</option>`).join('')}
+      </select>
+    </div>
+
+    <div class="section-title">Notizen</div>
+    <div id="notesList">${renderNotes(lead.notes)}</div>
+    <div class="inline-add">
+      <textarea id="noteInput" placeholder="Notiz hinzufügen…"></textarea>
+    </div>
+    <div style="margin-top:6px;"><button class="btn-ghost" onclick="addNote()">Notiz speichern</button></div>
+
+    <div class="section-title">Wiedervorlage</div>
+    <div id="remindersList2">${renderReminders(lead.reminders)}</div>
+    <div class="inline-add">
+      <input type="date" id="reminderDate"/>
+      <input type="text" id="reminderText" placeholder="z.B. Rückruf wegen Angebot"/>
+    </div>
+    <div style="margin-top:6px;"><button class="btn-ghost" onclick="addReminder()">Wiedervorlage anlegen</button></div>
+  `;
+  document.getElementById('statusSelect').onchange = async (e) => {
+    await api(`/api/leads/${lead.id}`, { method: 'PATCH', body: JSON.stringify({ status: e.target.value }) });
+    loadLeads();
+  };
+}
+
+function renderNotes(notes) {
+  if (!notes || notes.length === 0) return '<div class="lead-empty">Keine Notizen</div>';
+  return notes.map(n => `
+    <div class="note-item">
+      <div>${esc(n.text)}<div class="when">${fmtDate(n.created_at)}</div></div>
+      <button class="btn-icon" onclick="deleteNote(${n.id})">✕</button>
+    </div>`).join('');
+}
+
+function renderReminders(reminders) {
+  if (!reminders || reminders.length === 0) return '<div class="lead-empty">Keine Wiedervorlagen</div>';
+  return reminders.map(r => `
+    <div class="reminder-item ${r.done ? 'done' : ''}">
+      <div>
+        <label><input type="checkbox" ${r.done?'checked':''} onchange="toggleReminder(${r.id}, this.checked)"/> ${esc(r.text||'Termin')}</label>
+        <div class="when">${r.due_date}</div>
+      </div>
+      <button class="btn-icon" onclick="deleteReminder(${r.id})">✕</button>
+    </div>`).join('');
+}
+
+async function addNote() {
+  const text = document.getElementById('noteInput').value.trim();
+  if (!text) return;
+  await api(`/api/leads/${currentLeadId}/notes`, { method: 'POST', body: JSON.stringify({ text }) });
+  openLeadModal(currentLeadId);
+}
+async function deleteNote(id) {
+  await api(`/api/notes/${id}`, { method: 'DELETE' });
+  openLeadModal(currentLeadId);
+}
+async function addReminder() {
+  const due_date = document.getElementById('reminderDate').value;
+  const text = document.getElementById('reminderText').value.trim();
+  if (!due_date) { toast('Bitte ein Datum wählen.'); return; }
+  await api(`/api/leads/${currentLeadId}/reminders`, { method: 'POST', body: JSON.stringify({ due_date, text }) });
+  openLeadModal(currentLeadId);
+  loadRemindersToday();
+}
+async function toggleReminder(id, done) {
+  await api(`/api/reminders/${id}`, { method: 'PATCH', body: JSON.stringify({ done }) });
+  openLeadModal(currentLeadId);
+  loadRemindersToday();
+}
+async function deleteReminder(id) {
+  await api(`/api/reminders/${id}`, { method: 'DELETE' });
+  openLeadModal(currentLeadId);
+  loadRemindersToday();
+}
+
+// ---- Chat ----
+function renderChat(lead) {
+  const el = document.getElementById('chatPane');
+  const msgs = lead.messages || [];
+  const thread = msgs.length === 0
+    ? '<div class="chat-empty">Noch keine Nachrichten</div>'
+    : msgs.map(m => `<div class="bubble ${m.direction}">${esc(m.body)}<span class="time">${fmtDate(m.created_at)}</span></div>`).join('');
+
+  el.innerHTML = `
+    <h3>WhatsApp-Chat</h3>
+    <div class="chat-thread" id="chatThread">${thread}</div>
+    ${lead.phone ? `
+      <div class="tpl-row">
+        <select id="tplSelect" onchange="applyTemplate(${lead.id})">
+          <option value="">— Vorlage wählen —</option>
+          ${templatesCache.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="chat-input-row">
+        <textarea id="chatInput" placeholder="Nachricht…"></textarea>
+        <button class="btn-primary" id="sendBtn" onclick="sendMessage(${lead.id})" ${waConnected ? '' : 'disabled'}>Senden</button>
+      </div>
+      ${!waConnected ? '<div class="no-phone-hint">WhatsApp nicht verbunden — QR-Code oben rechts scannen.</div>' : ''}
+    ` : '<div class="no-phone-hint">Dieser Lead hat keine Telefonnummer — kein WhatsApp-Versand möglich.</div>'}
+  `;
+  const thread2 = document.getElementById('chatThread');
+  if (thread2) thread2.scrollTop = thread2.scrollHeight;
+}
+
+function applyTemplate(leadId) {
+  const id = document.getElementById('tplSelect').value;
+  const tpl = templatesCache.find(t => String(t.id) === id);
+  if (!tpl) return;
+  const lead = allLeads.find(l => String(l.id) === String(leadId));
+  const filled = tpl.body.replace(/\{\{name\}\}/g, lead ? lead.name : '');
+  document.getElementById('chatInput').value = filled;
+}
+
+async function sendMessage(leadId) {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+  try {
+    await api(`/api/leads/${leadId}/send`, { method: 'POST', body: JSON.stringify({ text }) });
+    input.value = '';
+    const lead = await api(`/api/leads/${leadId}`);
+    renderChat(lead);
+  } catch (e) {
+    toast('Senden fehlgeschlagen: ' + e.message);
+  }
+}
+
+// ---- Reminders bar ----
+async function loadRemindersToday() {
+  const due = await api('/api/reminders/today');
+  const bar = document.getElementById('remindersBar');
+  const list = document.getElementById('remindersList');
+  if (due.length === 0) { bar.style.display = 'none'; return; }
+  bar.style.display = 'block';
+  list.innerHTML = due.map(r => `
+    <div class="reminder-row">
+      <div class="rlabel" onclick="openLeadModal(${r.lead_id})"><b>${esc(r.lead_name)}</b> — ${esc(r.text||'Termin')}<span class="rdate">${r.due_date}</span></div>
+      <button class="btn-ghost" style="padding:4px 10px;font-size:11px;" onclick="toggleReminder(${r.id}, true)">Erledigt</button>
+    </div>`).join('');
+}
+
+// ---- WhatsApp connection ----
+const socket = io();
+
+function setWaStatus(connected) {
+  waConnected = connected;
+  document.getElementById('waDot').className = 'wa-dot ' + (connected ? 'ok' : 'fail');
+  document.getElementById('waStatusText').textContent = connected ? 'WhatsApp verbunden' : 'Nicht verbunden — klicken zum Scannen';
+}
+
+function openQrModal() {
+  document.getElementById('qrOverlay').classList.add('open');
+  if (waConnected) {
+    document.getElementById('qrImg').style.display = 'none';
+    document.getElementById('qrLoading').style.display = 'none';
+    document.getElementById('qrConnected').style.display = 'block';
+  } else {
+    document.getElementById('qrConnected').style.display = 'none';
+  }
+}
+
+socket.on('wa:status', (status) => {
+  setWaStatus(status.connected);
+  if (status.connected) {
+    document.getElementById('qrImg').style.display = 'none';
+    document.getElementById('qrLoading').style.display = 'none';
+    document.getElementById('qrConnected').style.display = 'block';
+    if (currentLeadId) openLeadModal(currentLeadId);
+  }
+});
+socket.on('wa:qr', (dataUrl) => {
+  const img = document.getElementById('qrImg');
+  img.src = dataUrl;
+  img.style.display = 'block';
+  document.getElementById('qrLoading').style.display = 'none';
+  document.getElementById('qrConnected').style.display = 'none';
+});
+socket.on('wa:message', (payload) => {
+  toast('Neue WhatsApp-Nachricht erhalten');
+  loadLeads();
+  if (currentLeadId === payload.leadId) openLeadModal(currentLeadId);
+});
+
+function closeOverlay(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.overlay').forEach(o => {
+  o.addEventListener('click', (e) => { if (e.target === o) o.classList.remove('open'); });
+});
+
+// ---- Init ----
+async function init() {
+  templatesCache = await api('/api/templates');
+  const status = await api('/api/whatsapp/status');
+  setWaStatus(status.connected);
+  await loadLeads();
+  await loadRemindersToday();
+}
+init();
+</script>
+</body>
+</html>
