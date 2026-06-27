@@ -146,9 +146,12 @@ h1 span { color: var(--accent); }
       <h1>WhatsApp<span>CRM</span></h1>
       <a href="/index.html" class="back-link">← zurück zum Lead-Finder</a>
     </div>
-    <div class="wa-status" id="waStatus" onclick="openQrModal()">
-      <div class="wa-dot" id="waDot"></div>
-      <span id="waStatusText">Verbinde…</span>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div class="wa-status" id="waStatus" onclick="openQrModal()">
+        <div class="wa-dot" id="waDot"></div>
+        <span id="waStatusText">Verbinde…</span>
+      </div>
+      <button class="btn-ghost" onclick="logout()">Abmelden</button>
     </div>
   </div>
 
@@ -474,6 +477,11 @@ socket.on('wa:message', (payload) => {
   loadLeads();
   if (currentLeadId === payload.leadId) openLeadModal(currentLeadId);
 });
+
+async function logout() {
+  await fetch('/api/logout', { method: 'POST' });
+  location.href = '/login.html';
+}
 
 function closeOverlay(id) { document.getElementById(id).classList.remove('open'); }
 document.querySelectorAll('.overlay').forEach(o => {

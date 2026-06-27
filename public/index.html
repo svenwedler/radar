@@ -240,7 +240,10 @@ h1 span { color: var(--accent); }
     <div class="eyebrow">Kaltakquise Tool</div>
     <h1>Akquise<span>Radar</span></h1>
     <p class="subtitle">Findet Unternehmen in Bad Kissingen &amp; Umgebung ohne Webpräsenz — direkt aus Google Maps.</p>
-    <a href="/crm.html" class="btn-ghost" style="display:inline-flex;margin-top:1rem;text-decoration:none;">→ WhatsApp-CRM öffnen</a>
+    <div style="display:flex;gap:10px;margin-top:1rem;flex-wrap:wrap;">
+      <a href="/crm.html" class="btn-ghost" style="display:inline-flex;text-decoration:none;">→ WhatsApp-CRM öffnen</a>
+      <button class="btn-ghost" onclick="logout()">Abmelden</button>
+    </div>
   </header>
 
   <!-- Proxy URL config -->
@@ -575,6 +578,11 @@ function exportCSV() {
   const csv  = rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\r\n');
   const blob = new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
   const a    = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'akquise-bad-kissingen.csv'; a.click();
+}
+
+async function logout() {
+  await fetch('/api/logout', { method: 'POST' });
+  location.href = '/login.html';
 }
 
 (function initProxyUrl() {

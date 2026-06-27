@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Login — AkquiseRadar</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #12121a;
+  --surface2: #1a1a26;
+  --border: rgba(255,255,255,0.07);
+  --border-hover: rgba(255,255,255,0.15);
+  --accent: #00e5a0;
+  --text: #f0f0f5;
+  --muted: #6b6b80;
+  --danger: #ff4757;
+  --radius: 14px;
+  --radius-sm: 8px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Syne', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 2.5rem 2rem; width: 100%; max-width: 380px;
+}
+.eyebrow {
+  font-family: 'DM Mono', monospace; font-size: 11px; color: var(--accent);
+  letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 8px;
+}
+.eyebrow::before { content: ''; display: inline-block; width: 20px; height: 1px; background: var(--accent); }
+h1 { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 1.5rem; }
+h1 span { color: var(--accent); }
+.field { margin-bottom: 1rem; }
+.field label { display: block; font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.field input {
+  width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  color: var(--text); font-family: 'Syne', sans-serif; font-size: 14px; padding: 10px 14px; outline: none;
+}
+.field input:focus { border-color: var(--accent); }
+.btn-primary {
+  width: 100%; background: var(--accent); color: #000; border: none; border-radius: var(--radius-sm);
+  padding: 11px 0; font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer;
+  margin-top: 0.5rem; transition: transform 0.15s;
+}
+.btn-primary:hover { transform: translateY(-1px); }
+.error { display: none; font-family: 'DM Mono', monospace; font-size: 12px; color: var(--danger); margin-top: 1rem; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="eyebrow">CRM Login</div>
+  <h1>Akquise<span>Radar</span></h1>
+  <form id="loginForm">
+    <div class="field">
+      <label>Benutzername</label>
+      <input type="text" id="username" autocomplete="username" required/>
+    </div>
+    <div class="field">
+      <label>Passwort</label>
+      <input type="password" id="password" autocomplete="current-password" required/>
+    </div>
+    <button class="btn-primary" type="submit">Anmelden</button>
+    <div class="error" id="error"></div>
+  </form>
+</div>
+<script>
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const username = document.getElementById('username').value;
+  const password = document.getElementById('password').value;
+  const errorEl = document.getElementById('error');
+  errorEl.style.display = 'none';
+  try {
+    const res = await fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error || 'Login fehlgeschlagen.');
+    }
+    location.href = '/crm.html';
+  } catch (err) {
+    errorEl.textContent = err.message;
+    errorEl.style.display = 'block';
+  }
+});
+</script>
+</body>
+</html>

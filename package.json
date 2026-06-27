@@ -12,6 +12,7 @@
   "dependencies": {
     "@whiskeysockets/baileys": "^7.0.0-rc13",
     "express": "^4.21.2",
+    "express-session": "^1.19.0",
     "qrcode": "^1.5.4",
     "socket.io": "^4.8.1"
   }

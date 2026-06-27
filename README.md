@@ -7,10 +7,19 @@ npm install
 npm start
 ```
 
-Server läuft auf `http://localhost:3000` und stellt zwei Seiten bereit:
+Server läuft auf `http://localhost:3000` und stellt drei Seiten bereit:
 
+- `/login.html` — Login (erforderlich, leitet sonst alle Seiten/APIs hierher um)
 - `/index.html` — Lead-Finder (Google Places API)
 - `/crm.html` — WhatsApp-CRM (Pipeline, Notizen, Wiedervorlagen, Chat)
+
+## Login
+
+Ohne `ADMIN_PASSWORD` Env-Var generiert der Server beim Start ein zufälliges
+Passwort und gibt es einmalig in der Konsole aus (Benutzername: `admin`,
+über `ADMIN_USERNAME` änderbar). Für den Produktivbetrieb `ADMIN_USERNAME`,
+`ADMIN_PASSWORD` und `SESSION_SECRET` fest als Env-Vars setzen — sonst werden
+alle Sessions bei jedem Neustart ungültig und das Passwort ändert sich.
 
 ## WhatsApp verbinden
 

@@ -5,12 +5,21 @@ const { Server: SocketIOServer } = require('socket.io');
 
 const { leads, notes, reminders, templates, messages } = require('./lib/db');
 const whatsapp = require('./lib/whatsapp');
+const auth = require('./lib/auth');
 
 const PLACES_API_KEY = process.env.GOOGLE_PLACES_API_KEY || 'AIzaSyBmAb74WEDXS4EBjZ3KraTwDuITgcO0pVU';
 const PORT = process.env.PORT || 3000;
 
 const app = express();
 app.use(express.json());
+app.use(auth.sessionMiddleware);
+
+// ---- Auth ----
+app.get('/login.html', (req, res) => res.sendFile(path.join(__dirname, 'public', 'login.html')));
+app.post('/api/login', auth.login);
+app.post('/api/logout', auth.logout);
+
+app.use(auth.requireAuth);
 app.use(express.static(path.join(__dirname, 'public')));
 
 // ---- Google Places CORS proxy (used by the lead finder) ----
@@ -138,6 +147,13 @@ app.post('/api/leads/:id/send', async (req, res) => {
 // ---- Server + realtime ----
 const httpServer = http.createServer(app);
 const io = new SocketIOServer(httpServer);
+
+io.engine.use(auth.sessionMiddleware);
+io.use((socket, next) => {
+  const session = socket.request.session;
+  if (session && session.authenticated) return next();
+  next(new Error('unauthorized'));
+});
 
 io.on('connection', (socket) => {
   socket.emit('wa:status', whatsapp.getStatus());
